@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe PRO</title>
+
+<style>
+body{
+  background:#111;
+  color:white;
+  text-align:center;
+  font-family:Arial;
+}
+.board{
+  display:grid;
+  gap:10px;
+  justify-content:center;
+  margin-top:20px;
+}
+.cell{
+  background:#222;
+  font-size:35px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  border-radius:10px;
+  box-shadow:0 0 10px cyan;
+  width:80px;height:80px;
+}
+button{
+  margin:5px;
+  padding:8px;
+  background:cyan;
+  border:none;
+  border-radius:5px;
+}
+</style>
+
+</head>
+<body>
+
+<h1>❌⭕ Tic Tac Toe</h1>
+
+<button onclick="startGame()">▶ Start Game</button>
+<button onclick="setMode('two')">2 Player</button>
+<button onclick="setMode('computer')">VS AI</button>
+
+<br>
+
+<button onclick="setDifficulty('easy')">Easy</button>
+<button onclick="setDifficulty('hard')">Hard</button>
+
+<h2 id="status"></h2>
+
+<div class="board" id="board"></div>
+
+<!-- Audio (safe load) -->
+<audio id="clickSound" preload="auto">
+  <source src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg">
+</audio>
+
+<script>
+
+let board=[], size=3;
+let currentPlayer="X";
+let mode="two";
+let difficulty="easy";
+let gameActive=false;
+
+const boardDiv=document.getElementById("board");
+const statusText=document.getElementById("status");
+
+function startGame(){
+  gameActive=true;
+  reset();
+}
+
+function init(){
+  board=new Array(9).fill("");
+  boardDiv.style.gridTemplateColumns="repeat(3,80px)";
+  createBoard();
+}
+
+function createBoard(){
+  boardDiv.innerHTML="";
+  board.forEach((val,i)=>{
+    let d=document.createElement("div");
+    d.className="cell";
+    d.innerText=val;
+    d.onclick=()=>move(i);
+    boardDiv.appendChild(d);
+  });
+}
+
+function move(i){
+  if(!gameActive || board[i]!=="") return;
+
+  playSound();
+
+  board[i]=currentPlayer;
+  createBoard();
+
+  if(checkWinner()) return;
+
+  if(mode==="computer"){
+    currentPlayer="O";
+    setTimeout(aiMove,300);
+  } else {
+    currentPlayer=currentPlayer==="X"?"O":"X";
+  }
+}
+
+function aiMove(){
+  let empty=board.map((v,i)=>v===""?i:null).filter(v=>v!==null);
+  let move;
+
+  if(difficulty==="easy"){
+    move=empty[Math.floor(Math.random()*empty.length)];
+  } else {
+    move=bestMove();
+  }
+
+  board[move]="O";
+  createBoard();
+
+  if(checkWinner()) return;
+  currentPlayer="X";
+}
+
+function bestMove(){
+  let bestScore=-Infinity, move;
+  for(let i=0;i<9;i++){
+    if(board[i]===""){
+      board[i]="O";
+      let score=minimax(board,false);
+      board[i]="";
+      if(score>bestScore){bestScore=score; move=i;}
+    }
+  }
+  return move;
+}
+
+function minimax(b,isMax){
+  let res=checkMini(b);
+  if(res!==null){
+    let score={O:1,X:-1,draw:0};
+    return score[res];
+  }
+
+  if(isMax){
+    let best=-Infinity;
+    for(let i=0;i<9;i++){
+      if(b[i]===""){
+        b[i]="O";
+        best=Math.max(best,minimax(b,false));
+        b[i]="";
+      }
+    }
+    return best;
+  } else {
+    let best=Infinity;
+    for(let i=0;i<9;i++){
+      if(b[i]===""){
+        b[i]="X";
+        best=Math.min(best,minimax(b,true));
+        b[i]="";
+      }
+    }
+    return best;
+  }
+}
+
+function checkMini(b){
+  let win=[[0,1,2],[3,4,5],[6,7,8],
+           [0,3,6],[1,4,7],[2,5,8],
+           [0,4,8],[2,4,6]];
+
+  for(let p of win){
+    let [a,b1,c]=p;
+    if(b[a] && b[a]===b[b1] && b[a]===b[c]){
+      return b[a];
+    }
+  }
+  if(!b.includes("")) return "draw";
+  return null;
+}
+
+function checkWinner(){
+  let res=checkMini(board);
+  if(res){
+    gameActive=false;
+    statusText.innerText=res==="draw"?"Draw 😐":res+" Wins 🎉";
+    return true;
+  }
+  return false;
+}
+
+function setMode(m){mode=m;}
+function setDifficulty(d){difficulty=d;}
+
+function reset(){
+  currentPlayer="X";
+  statusText.innerText="";
+  init();
+}
+
+function playSound(){
+  let s=document.getElementById("clickSound");
+  s.currentTime=0;
+  s.play().catch(()=>{});
+}
+
+init();
+
+</script>
+
+</body>
+</html>
